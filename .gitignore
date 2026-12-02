@@ -42,3 +42,7 @@ reagent-20261026/
 __pycache__/
 *.pyc
 *.xlsx
+
+# 杂项压缩包
+*.tar.gz
+*.xlsx
