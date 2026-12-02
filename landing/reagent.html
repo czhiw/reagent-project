@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Reagent 智能体工作台 Windows 版下载 - 内置运行环境、开箱即用的本地 AI 智能体平台，支持多模型接入、会话与项目管理、技能工具扩展、MCP、长期记忆与文档处理。数据全部留在本机。">
+    <meta name="keywords" content="Reagent,智能体工作台,AI Agent,本地部署,PDF脱敏,文档处理,大模型,瀚星智能,下载">
+    <title>Reagent 智能体工作台 - Windows 版下载 | 瀚星智能</title>
+
+    <link rel="stylesheet" href="./css/modern-variables.css">
+    <link rel="stylesheet" href="./css/modern-reset.css">
+    <link rel="stylesheet" href="./css/modern-components.css">
+    <link rel="shortcut icon" href="favicon.ico">
+
+    <!--
+      ================================================================
+      部署说明（给网站维护者）：
+      1. 本文件放在网站根目录（与 index.html 同级）。
+      2. 安装包上传到  ./downloads/Reagent-Setup-0.10.3-x64.exe
+         如需更换版本，只改下面 DOWNLOAD_URL / FILE_SIZE / SHA256 三处即可
+         （页面底部 <script> 顶部有常量集中定义）。
+      3. 若服务器对 .exe 返回 404，请检查 MIME 类型：
+         IIS : 添加 .exe -> application/octet-stream
+         Nginx: 默认即可；如自定义 types 需包含 application/octet-stream exe;
+      ================================================================
+    -->
+
+    <style>
+        /* ---------- 页面级样式（复用站点变量与组件） ---------- */
+        .lp-hero {
+            margin-top: 70px;
+            padding: 6rem 0 4rem;
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(1200px 500px at 15% -10%, rgba(49, 130, 206, 0.10), transparent 60%),
+                radial-gradient(900px 500px at 85% 0%, rgba(85, 60, 154, 0.10), transparent 55%),
+                linear-gradient(180deg, #f7f9fc 0%, #ffffff 100%);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .lp-hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(44, 82, 130, 0.045) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(44, 82, 130, 0.045) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: radial-gradient(800px 380px at 50% 0%, #000 30%, transparent 75%);
+            -webkit-mask-image: radial-gradient(800px 380px at 50% 0%, #000 30%, transparent 75%);
+            pointer-events: none;
+        }
+
+        .lp-hero-inner {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 3.5rem;
+            align-items: center;
+        }
+
+        .lp-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .45rem 1rem;
+            border-radius: 999px;
+            background: rgba(85, 60, 154, 0.10);
+            border: 1px solid rgba(85, 60, 154, 0.18);
+            color: var(--color-secondary);
+            font-size: .85rem;
+            font-weight: 600;
+            letter-spacing: .06em;
+            margin-bottom: 1.25rem;
+        }
+
+        .lp-badge .dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #38a169;
+            box-shadow: 0 0 0 3px rgba(56, 161, 105, 0.18);
+        }
+
+        .lp-title {
+            font-size: clamp(2rem, 3.6vw, 3.1rem);
+            line-height: 1.18;
+            margin-bottom: 1rem;
+            background: var(--gradient-cyber);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        .lp-subtitle {
+            font-size: 1.12rem;
+            color: var(--text-secondary);
+            line-height: 1.85;
+            max-width: 34em;
+            margin-bottom: 1.85rem;
+        }
+
+        .lp-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem 1.25rem;
+            color: var(--text-muted);
+            font-size: .9rem;
+            margin-bottom: 2rem;
+        }
+
+        .lp-meta span { display: inline-flex; align-items: center; gap: .35rem; }
+        .lp-meta svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+        .lp-cta { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            gap: .65rem;
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius-sm);
+            background: var(--gradient-cyber);
+            color: #fff;
+            font-weight: 600;
+            font-size: 1.05rem;
+            box-shadow: 0 8px 24px rgba(44, 82, 130, 0.25);
+            transition: all var(--transition-normal);
+        }
+        .btn-download:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(44, 82, 130, 0.32); color: #fff; }
+        .btn-download svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+        .lp-cta .btn-outline { padding: 1rem 1.75rem; }
+
+        /* ---------- 产品界面示意（纯 CSS 绘制） ---------- */
+        .lp-mock {
+            position: relative;
+            border-radius: var(--border-radius-md);
+            background: #fff;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 24px 60px rgba(26, 54, 93, 0.16);
+            overflow: hidden;
+        }
+
+        .lp-mock-bar {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .7rem .9rem;
+            background: #f5f7fa;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .lp-mock-dots { display: flex; gap: .35rem; }
+        .lp-mock-dots i { width: 9px; height: 9px; border-radius: 50%; background: #cbd5e0; }
+        .lp-mock-dots i:first-child { background: #feb2b2; }
+        .lp-mock-dots i:nth-child(2) { background: #faf089; }
+        .lp-mock-dots i:nth-child(3) { background: #9ae6b4; }
+
+        .lp-mock-url {
+            flex: 1;
+            text-align: center;
+            font-size: .72rem;
+            color: #4a5568;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: .22rem .75rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .lp-mock-body { display: grid; grid-template-columns: 118px 1fr; min-height: 300px; }
+
+        .lp-mock-side {
+            background: #f8fafc;
+            border-right: 1px solid var(--border-color);
+            padding: .75rem .6rem;
+            display: flex;
+            flex-direction: column;
+            gap: .3rem;
+        }
+
+        .lp-mock-item {
+            font-size: .68rem;
+            color: #4a5568;
+            padding: .34rem .5rem;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .lp-mock-item.active { background: rgba(44, 82, 130, 0.10); color: var(--color-primary); font-weight: 600; }
+
+        .lp-mock-main { padding: .95rem 1.1rem; display: flex; flex-direction: column; gap: .7rem; }
+
+        .lp-bubble {
+            border-radius: 10px;
+            padding: .6rem .75rem;
+            font-size: .72rem;
+            line-height: 1.6;
+            color: #2d3748;
+            max-width: 88%;
+        }
+        .lp-bubble.user { align-self: flex-end; background: rgba(49, 130, 206, 0.10); border: 1px solid rgba(49, 130, 206, 0.16); }
+        .lp-bubble.bot { background: #fff; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+
+        .lp-lines { display: flex; flex-direction: column; gap: .35rem; margin-top: .45rem; }
+        .lp-lines i { display: block; height: 6px; border-radius: 3px; background: #e2e8f0; }
+        .lp-lines i:nth-child(1) { width: 92%; }
+        .lp-lines i:nth-child(2) { width: 78%; }
+        .lp-lines i:nth-child(3) { width: 64%; }
+
+        .lp-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+            font-size: .62rem;
+            color: var(--color-secondary);
+            background: rgba(85, 60, 154, 0.08);
+            border: 1px solid rgba(85, 60, 154, 0.16);
+            border-radius: 999px;
+            padding: .12rem .5rem;
+        }
+
+        .lp-input {
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: .5rem .6rem;
+            background: #fff;
+        }
+        .lp-input span { flex: 1; height: 7px; border-radius: 4px; background: #edf2f7; }
+        .lp-input b {
+            width: 26px; height: 26px; border-radius: 7px;
+            background: var(--gradient-cyber);
+            display: inline-block;
+        }
+
+        /* ---------- 下载区 ---------- */
+        .lp-download-card {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-lg);
+            padding: 2.75rem;
+            box-shadow: 0 18px 50px rgba(26, 54, 93, 0.10);
+        }
+
+        .lp-dl-icon {
+            width: 60px; height: 60px; border-radius: 14px;
+            background: var(--gradient-cyber);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1.1rem;
+        }
+        .lp-dl-icon svg { width: 30px; height: 30px; stroke: #fff; fill: none; stroke-width: 2; }
+
+        .lp-dl-title { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin-bottom: .4rem; }
+        .lp-dl-desc { color: var(--text-secondary); line-height: 1.8; margin-bottom: 1.5rem; }
+
+        .lp-dl-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: 1rem; }
+
+        .lp-hash {
+            display: flex;
+            align-items: center;
+            gap: .6rem;
+            background: #f7f9fc;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: .6rem .8rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .72rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .lp-copy {
+            flex: none;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            color: var(--text-secondary);
+            border-radius: 6px;
+            padding: .25rem .55rem;
+            font-size: .72rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+        .lp-copy:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+        .lp-spec-list { display: flex; flex-direction: column; gap: .85rem; }
+
+        .lp-spec {
+            display: flex;
+            gap: .85rem;
+            align-items: flex-start;
+            padding-bottom: .85rem;
+            border-bottom: 1px solid #eef2f7;
+        }
+        .lp-spec:last-child { border-bottom: none; padding-bottom: 0; }
+
+        .lp-spec svg { width: 18px; height: 18px; stroke: var(--color-primary); fill: none; stroke-width: 2; margin-top: .15rem; flex: none; }
+        .lp-spec b { display: block; font-size: .92rem; color: var(--text-primary); margin-bottom: .15rem; }
+        .lp-spec span { font-size: .85rem; color: var(--text-muted); line-height: 1.65; }
+
+        /* ---------- 功能卡片 ---------- */
+        .lp-features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .lp-feature {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 1.9rem 1.75rem;
+            transition: all var(--transition-normal);
+        }
+        .lp-feature:hover {
+            border-color: var(--color-primary-light);
+            box-shadow: 0 12px 36px rgba(44, 82, 130, 0.12);
+            transform: translateY(-4px);
+        }
+
+        .lp-feature-icon {
+            width: 46px; height: 46px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(44, 82, 130, 0.08);
+            margin-bottom: 1.1rem;
+        }
+        .lp-feature-icon svg { width: 24px; height: 24px; stroke: var(--color-primary); fill: none; stroke-width: 1.8; }
+
+        .lp-feature h3 { font-size: 1.1rem; color: var(--text-primary); margin-bottom: .6rem; font-weight: 600; }
+        .lp-feature p { font-size: .92rem; color: var(--text-secondary); line-height: 1.85; }
+
+        /* ---------- 步骤 ---------- */
+        .lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; counter-reset: step; }
+
+        .lp-step {
+            position: relative;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-md);
+            padding: 2rem 1.75rem 1.75rem;
+        }
+        .lp-step::before {
+            counter-increment: step;
+            content: "0" counter(step);
+            position: absolute;
+            top: -18px; left: 1.5rem;
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: .95rem; color: #fff;
+            background: var(--gradient-cyber);
+            box-shadow: 0 6px 16px rgba(44, 82, 130, 0.25);
+        }
+        .lp-step h3 { margin: 1.1rem 0 .5rem; font-size: 1.05rem; color: var(--text-primary); }
+        .lp-step p { font-size: .9rem; color: var(--text-secondary); line-height: 1.8; }
+        .lp-step code {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .78rem;
+            background: #f2f5f9;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: .1rem .4rem;
+            color: var(--color-primary-dark);
+            word-break: break-all;
+        }
+
+        /* ---------- 提示框 ---------- */
+        .lp-note {
+            display: flex;
+            gap: .9rem;
+            align-items: flex-start;
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            border-left: 4px solid #ed8936;
+            border-radius: var(--border-radius-sm);
+            padding: 1.1rem 1.25rem;
+            margin-top: 1.75rem;
+        }
+        .lp-note svg { width: 20px; height: 20px; stroke: #c05621; fill: none; stroke-width: 2; flex: none; margin-top: .1rem; }
+        .lp-note div { font-size: .9rem; color: #7b341e; line-height: 1.85; }
+        .lp-note strong { color: #9c4221; }
+
+        /* ---------- 要求清单 ---------- */
+        .lp-req { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+        .lp-req-item {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 1.25rem 1.35rem;
+        }
+        .lp-req-item h4 { font-size: .8rem; color: var(--text-muted); font-weight: 600; letter-spacing: .04em; margin-bottom: .45rem; }
+        .lp-req-item p { font-size: .98rem; color: var(--text-primary); font-weight: 500; line-height: 1.6; }
+
+        /* ---------- FAQ ---------- */
+        .lp-faq { max-width: 900px; margin: 0 auto; }
+        .lp-faq details {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius-sm);
+            padding: 1.1rem 1.35rem;
+            margin-bottom: .85rem;
+            transition: all var(--transition-normal);
+        }
+        .lp-faq details[open] { border-color: var(--color-primary-light); box-shadow: var(--shadow-sm); }
+        .lp-faq summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1rem;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+        .lp-faq summary::-webkit-details-marker { display: none; }
+        .lp-faq summary::after {
+            content: "+";
+            font-size: 1.35rem;
+            color: var(--color-primary);
+            line-height: 1;
+            transition: transform var(--transition-fast);
+        }
+        .lp-faq details[open] summary::after { transform: rotate(45deg); }
+        .lp-faq p { margin-top: .85rem; color: var(--text-secondary); font-size: .93rem; line-height: 1.9; }
+        .lp-faq code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .82rem;
+            background: #f2f5f9;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: .08rem .35rem;
+        }
+
+        .lp-section-alt { background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); }
+
+        /* ---------- 响应式 ---------- */
+        @media (max-width: 1100px) {
+            .lp-features { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 900px) {
+            .lp-req { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 980px) {
+            .lp-hero-inner { grid-template-columns: 1fr; gap: 2.5rem; }
+            .lp-mock { max-width: 560px; }
+            .lp-download-card { grid-template-columns: 1fr; padding: 2rem; gap: 1.75rem; }
+        }
+
+        @media (max-width: 768px) {
+            .lp-hero { padding: 3.5rem 0 2.5rem; }
+            .lp-subtitle { font-size: 1rem; }
+            .lp-cta { flex-direction: column; align-items: stretch; }
+            .btn-download, .lp-cta .btn-outline { justify-content: center; text-align: center; }
+            .lp-mock-body { grid-template-columns: 1fr; }
+            .lp-mock-side { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border-color); }
+            .lp-mock-main { min-height: 240px; }
+            .lp-features, .lp-req { grid-template-columns: 1fr; }
+            .lp-download-card { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <header class="modern-header">
+        <div class="header-content">
+            <a href="index.html" class="logo">
+                <img src="./images/hxlogo.png" alt="瀚星" style="height: 40px;">
+            </a>
+
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link">首页</a>
+                <div style="position: relative; display: inline-block;">
+                    <a href="#" class="nav-link">产品中心 ▼</a>
+                    <div class="dropdown-menu">
+                        <a href="product-ai.html" class="dropdown-item">智能文稿与润色系统</a>
+                        <a href="product-1.html" class="dropdown-item">网站安全监测系统</a>
+                        <a href="product-2.html" class="dropdown-item">Web应用检测系统</a>
+                        <a href="AIEditor.html" class="dropdown-item">AI 智能全能编辑器</a>
+                        <a href="reagent.html" class="dropdown-item">Reagent 智能体工作台</a>
+                    </div>
+                </div>
+                <a href="aboutus.html" class="nav-link">关于我们</a>
+            </nav>
+
+            <div class="menu-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="lp-hero">
+        <div class="container">
+            <div class="lp-hero-inner">
+                <div>
+                    <div class="lp-badge">
+                        <span class="dot"></span>
+                        WINDOWS 版已发布 · v0.10.3
+                    </div>
+
+                    <h1 class="lp-title">Reagent 智能体工作台<br>把 AI 智能体装进你的桌面</h1>
+
+                    <p class="lp-subtitle">
+                        多模型接入、会话与项目管理、技能与工具扩展、MCP、长期记忆与本地文档处理，
+                        全部运行在你自己的电脑上。安装包已内置 Node.js、Java 与智能体引擎，
+                        双击安装即可使用，无需配置任何开发环境。
+                    </p>
+
+                    <div class="lp-meta">
+                        <span>
+                            <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                            Windows 10 / 11 · 64 位
+                        </span>
+                        <span>
+                            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                            <span data-file-size>503.3 MB</span>
+                        </span>
+                        <span>
+                            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            数据不出本机
+                        </span>
+                    </div>
+
+                    <div class="lp-cta">
+                        <a class="btn-download" data-download-link href="./downloads/Reagent-Setup-0.10.3-x64.exe" download>
+                            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                            下载 Windows 安装包
+                        </a>
+                        <a class="btn btn-outline" href="#features">了解功能</a>
+                    </div>
+                </div>
+
+                <!-- 界面示意 -->
+                <div class="lp-mock" aria-hidden="true">
+                    <div class="lp-mock-bar">
+                        <div class="lp-mock-dots"><i></i><i></i><i></i></div>
+                        <div class="lp-mock-url">https://127.0.0.1:8787</div>
+                    </div>
+                    <div class="lp-mock-body">
+                        <div class="lp-mock-side">
+                            <div class="lp-mock-item active">会话</div>
+                            <div class="lp-mock-item">项目</div>
+                            <div class="lp-mock-item">模型</div>
+                            <div class="lp-mock-item">技能</div>
+                            <div class="lp-mock-item">工具</div>
+                            <div class="lp-mock-item">MCP</div>
+                            <div class="lp-mock-item">计划任务</div>
+                            <div class="lp-mock-item">审计</div>
+                            <div class="lp-mock-item">设置</div>
+                        </div>
+                        <div class="lp-mock-main">
+                            <div class="lp-bubble user">帮我把这份合同里的敏感信息整理出来</div>
+                            <div class="lp-bubble bot">
+                                <span class="lp-chip">文档处理</span>
+                                <div class="lp-lines"><i></i><i></i><i></i></div>
+                            </div>
+                            <div class="lp-bubble bot">
+                                <span class="lp-chip">本地文件 · 未上传云端</span>
+                                <div class="lp-lines"><i></i><i></i></div>
+                            </div>
+                            <div class="lp-input"><span></span><b></b></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 下载 -->
+    <section class="section" id="download">
+        <div class="container">
+            <h2 class="section-title">下载安装</h2>
+            <p class="section-subtitle">一个安装包搞定所有依赖，装完就能用</p>
+
+            <div class="lp-download-card">
+                <div>
+                    <div class="lp-dl-icon">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
+                    </div>
+                    <div class="lp-dl-title">Reagent 智能体工作台</div>
+                    <div class="lp-dl-desc">
+                        版本 v0.10.3 · Windows 64 位安装包（含桌面客户端 + 公网访问）<br>
+                        内置 Node.js 22、Java 17 运行时与智能体引擎，无需预先安装任何环境。
+                    </div>
+
+                    <div class="lp-dl-actions">
+                        <a class="btn-download" data-download-link href="./downloads/Reagent-Setup-0.10.3-x64.exe" download>
+                            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                            立即下载
+                        </a>
+                        <a class="btn btn-outline" href="mailto:service@ydscan.com?subject=Reagent%20%E5%AE%89%E8%A3%85%E5%8C%85%E8%8E%B7%E5%8F%96">下载遇到问题？联系我们</a>
+                    </div>
+
+                    <div class="lp-hash">
+                        <span>SHA256：<span data-sha256>D15B38A8E4EDB6BB6BCABE7608E8AF8F1243CC51FCFC81470B77ECA4DEBF19A9</span></span>
+                        <button class="lp-copy" type="button" data-copy-hash>复制</button>
+                    </div>
+                </div>
+
+                <div class="lp-spec-list">
+                    <div class="lp-spec">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                        <div>
+                            <b>支持系统</b>
+                            <span>Windows 10 / Windows 11，64 位（x64）。不支持 32 位系统。</span>
+                        </div>
+                    </div>
+                    <div class="lp-spec">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                        <div>
+                            <b>安装包大小</b>
+                            <span>约 <span data-file-size>503.3 MB</span>，安装后约占用 1500 MB 磁盘空间。</span>
+                        </div>
+                    </div>
+                    <div class="lp-spec">
+                        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                        <div>
+                            <b>无需管理员权限</b>
+                            <span>按当前用户安装到 <code style="font-size:.8rem">%LOCALAPPDATA%\Programs\Reagent</code>，不弹 UAC。</span>
+                        </div>
+                    </div>
+                    <div class="lp-spec">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
+                        <div>
+                            <b>离线可用</b>
+                            <span>安装包已包含全部运行时；模型服务需在网络可达的环境中使用。</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lp-note">
+                <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                <div>
+                    <strong>首次运行提示：</strong>本安装包未做代码签名，Windows SmartScreen 可能提示
+                    「Windows 已保护你的电脑」。点击「更多信息 → 仍要运行」即可正常安装。
+                    安装完成后可通过上面的 SHA256 校验值核对文件完整性。
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 功能 -->
+    <section class="section lp-section-alt" id="features">
+        <div class="container">
+            <h2 class="section-title">核心能力</h2>
+            <p class="section-subtitle">不止是聊天框，而是一个可扩展的智能体工作台</p>
+
+            <div class="lp-features">
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 2 4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z"/></svg>
+                    </div>
+                    <h3>完全本地运行</h3>
+                    <p>服务、数据与日志都保存在本机，通过 <code>https://127.0.0.1:8787</code> 访问，会话、附件与知识文件不经过第三方服务器。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.5"/></svg>
+                    </div>
+                    <h3>多模型自由接入</h3>
+                    <p>兼容 OpenAI、Anthropic Claude、Google Gemini、Azure OpenAI 以及任意 OpenAI 兼容网关，支持模型连通性测试、响应时延与生成速度指标。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H8l-4 3v-4.6A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/></svg>
+                    </div>
+                    <h3>会话语义化处理</h3>
+                    <p>支持流式输出、附件随问、提示排队、中断与恢复、草稿自动保存；每次对话独立上下文档，长任务也能稳定跑完。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+                    </div>
+                    <h3>项目与工作区</h3>
+                    <p>以项目组织资料与上下文，工作区支持文件上传、预览、编辑与变更追踪，让智能体直接在你的文件上下文里工作。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    </div>
+                    <h3>技能 · 工具 · MCP 扩展</h3>
+                    <p>一键管理技能、工具与 MCP 服务，把企业自有系统、数据库、检索服务接入智能体，能力可按场景自由组合。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="17" r="3"/></svg>
+                    </div>
+                    <h3>工作流编排</h3>
+                    <p>内置工作流工具，可将多个步骤拆给不同角色的智能体协同完成，适配文档批处理、审核校对等固定流程。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M12 8v8M8 12h8"/><circle cx="12" cy="12" r="9"/></svg>
+                    </div>
+                    <h3>长期记忆与联网搜索</h3>
+                    <p>会话之外可沉淀长期记忆条目；需要最新信息时调用联网搜索，自动汇总引用，回答有据可查。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6"/></svg>
+                    </div>
+                    <h3>本地文档处理引擎</h3>
+                    <p>内置 Java 文档处理引擎（PDF 解析与敏感内容遮盖），在智能体流程中直接处理本地文件，文档无需上传到云端。</p>
+                </div>
+
+                <div class="lp-feature">
+                    <div class="lp-feature-icon">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    </div>
+                    <h3>计划任务与审计</h3>
+                    <p>支持定时任务自动执行，配合审计日志与调用记录，便于团队追溯每一次模型调用与文件操作。</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 安装 -->
+    <section class="section" id="install">
+        <div class="container">
+            <h2 class="section-title">三步开始使用</h2>
+            <p class="section-subtitle">下载 → 安装 → 授权 → 自动配置，全程无需命令行</p>
+
+            <div class="lp-steps">
+                <div class="lp-step">
+                    <h3>下载并运行安装包</h3>
+                    <p>下载 <code>Reagent-Setup-0.10.3-x64.exe</code>，双击运行，按向导点击下一步。向导里有「选择安装方式」「数据目录」「组件」等页面：全新安装直接下一步即可；从备份恢复时选择之前卸载留下的 <code>reagent-data-*.zip</code>。</p>
+                </div>
+                <div class="lp-step">
+                    <h3>等待安装完成</h3>
+                    <p>程序会自动解压内置运行时（约 1～2 分钟），并创建桌面与开始菜单快捷方式。</p>
+                </div>
+                <div class="lp-step">
+                    <h3>授权并自动配置</h3>
+                    <p>浏览器会自动打开授权页：上传授权文件（联系 <b>13247633232</b>，微信同号 获取）→
+                       设置管理员账号 → 系统自动完成模型服务配置并进入工作台。</p>
+                </div>
+            </div>
+
+            <div class="lp-note">
+                <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+                <div>
+                    工作台使用本地自签名证书（仅 <code>127.0.0.1</code>），首次访问时浏览器可能提示证书不受信任，
+                    点击「高级 → 继续前往」即可。服务默认监听 <strong>8787</strong> 端口，如被占用可设置环境变量
+                    <strong>WEB_PORT</strong> 更换端口后重启服务。
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 系统要求 -->
+    <section class="section lp-section-alt" id="requirements">
+        <div class="container">
+            <h2 class="section-title">系统要求</h2>
+            <p class="section-subtitle">安装包已内置运行环境，对照下表确认即可</p>
+
+            <div class="lp-req">
+                <div class="lp-req-item">
+                    <h4>操作系统</h4>
+                    <p>Windows 10 / 11（64 位）</p>
+                </div>
+                <div class="lp-req-item">
+                    <h4>磁盘空间</h4>
+                    <p>安装约 1100 MB，另需数据空间</p>
+                </div>
+                <div class="lp-req-item">
+                    <h4>内存</h4>
+                    <p>建议 8 GB 及以上</p>
+                </div>
+                <div class="lp-req-item">
+                    <h4>运行环境</h4>
+                    <p>已内置 Node.js 22 · Java 17 · 智能体引擎</p>
+                </div>
+                <div class="lp-req-item">
+                    <h4>网络</h4>
+                    <p>调用云端模型时需要外网访问</p>
+                </div>
+                <div class="lp-req-item">
+                    <h4>权限</h4>
+                    <p>普通用户即可安装（无需管理员）</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+        <div class="container">
+            <h2 class="section-title">常见问题</h2>
+            <p class="section-subtitle">安装与使用过程中可能遇到的情况</p>
+
+            <div class="lp-faq">
+                <details>
+                    <summary>安装时提示「Windows 已保护你的电脑」怎么办？</summary>
+                    <p>这是 Windows SmartScreen 对未签名程序的默认提示，并非病毒告警。点击提示框中的「更多信息」，再点击「仍要运行」即可继续安装。如需核对文件完整性，可与下载页公布的 SHA256 校验值比对。</p>
+                </details>
+
+                <details>
+                    <summary>机器码在哪里看？授权文件怎么获取？</summary>
+                    <p>安装完成后浏览器会自动打开授权页面，页面上会显示本机 128 位机器码，点击「复制」即可。
+                       把机器码发给授权方（电话 <b>13247633232</b>，微信同号）获取对应的授权文件，
+                       将文件拖到授权页面并点击「上传并激活授权」即可。未授权时无法进入工作台。</p>
+                </details>
+
+                <details>
+                    <summary>安装后需要自己配置模型吗？</summary>
+                    <p>不需要。授权完成后系统会自动启动内置的 CodeBuddy 服务，并打开认证页面；
+                       完成 CodeBuddy 账号登录后，系统会自动生成 API 密钥并写入模型配置（模型名称 <b>auto</b>），
+                       随后自动进入工作台，无需手工填写任何参数。</p>
+                </details>
+
+                <details>
+                    <summary>需要先安装 Node.js 或 Java 吗？</summary>
+                    <p>不需要。安装包已内置 Node.js 22、Java 17 运行时与智能体引擎，全部安装在程序目录内，不会影响系统上已有的其他版本，也不会修改系统环境变量。</p>
+                </details>
+
+                <details>
+                    <summary>双击图标后浏览器提示「您的连接不是私密连接」？</summary>
+                    <p>工作台在本机以 HTTPS 提供页面，使用自签名证书。<code>127.0.0.1</code> 属于本机回环地址，流量不经过网络。在提示页点击「高级 → 继续前往 127.0.0.1（不安全）」即可正常使用。</p>
+                </details>
+
+                <details>
+                    <summary>提示端口 8787 被占用，服务起不来？</summary>
+                    <p>说明本机已有其他程序或另一个 Reagent 实例占用了该端口。可先结束占用进程：<code>netstat -ano | findstr :8787</code> 查看 PID，再用 <code>taskkill /PID &lt;PID&gt; /T /F</code> 结束；或在系统环境变量中设置 <code>WEB_PORT</code>（如 8788）后重启服务。</p>
+                </details>
+
+                <details>
+                    <summary>我的数据保存在哪里？会不会上传到服务器？</summary>
+                    <p>所有数据保存在本机数据目录（数据库、会话、附件与日志），默认位于 <code>%LOCALAPPDATA%\Reagent\data</code>；安装向导里可以把数据目录改到其它磁盘（例如 <code>D:\ReagentData</code>），升级时自动沿用。只有当你主动调用云端大模型时，对话内容才会发送给所配置的模型服务商，具体以该服务商的数据条款为准。你可以随时通过开始菜单中的「数据目录」查看，卸载时可选择是否一并删除。</p>
+                </details>
+
+                <details>
+                    <summary>如何卸载？</summary>
+                    <p>开始菜单 → Reagent → 卸载 Reagent，或在「设置 → 应用」中找到 Reagent 卸载。卸载程序会先停止后台服务，再删除程序文件与快捷方式；本地数据默认保留，卸载过程中可选择删除。</p>
+                </details>
+
+                <details>
+                    <summary>能否在局域网内多人使用？</summary>
+                    <p>可以在 Windows 防火墙中放行对应 TCP 端口（默认 8787），局域网内其他设备即可访问。建议仅在受信任的内网环境开启，并注意模型服务密钥的保管。</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- 底部 CTA -->
+    <section class="section" style="padding-top: 0;">
+        <div class="container">
+            <div style="text-align:center; padding: 3.5rem 2rem; border-radius: var(--border-radius-lg);
+                        background: var(--gradient-cyber); color:#fff; box-shadow: 0 20px 50px rgba(44,82,130,.25);">
+                <h2 style="font-size: clamp(1.5rem, 2.6vw, 2.2rem); margin-bottom: .9rem; color:#fff;">立即体验 Reagent 智能体工作台</h2>
+                <p style="opacity:.9; margin-bottom: 2rem;">一个安装包，把你的 AI 智能体团队部署到桌面</p>
+                <a class="btn-download" data-download-link href="./downloads/Reagent-Setup-0.10.3-x64.exe" download
+                   style="background:#fff; color: var(--color-primary-dark); box-shadow: 0 10px 26px rgba(0,0,0,.18);">
+                    <svg viewBox="0 0 24 24" style="stroke: currentColor;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+                    下载 Windows 安装包
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="modern-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3 style="background: var(--gradient-cyber); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 1rem;">
+                        瀚星
+                    </h3>
+                    <p>AI赋能，智慧创作</p>
+                    <p>让每一份文稿都完美呈现</p>
+                </div>
+
+                <div class="footer-section">
+                    <h3>产品中心</h3>
+                    <a href="product-ai.html">智能文稿与润色系统</a>
+                    <a href="product-1.html">网站安全监测系统</a>
+                    <a href="product-2.html">Web应用检测系统</a>
+                    <a href="reagent.html">Reagent 智能体工作台</a>
+                </div>
+
+                <div class="footer-section">
+                    <h3>关于我们</h3>
+                    <a href="aboutus.html">公司简介</a>
+                    <a href="aboutus.html#contact">联系我们</a>
+                </div>
+
+                <div class="footer-section">
+                    <h3>联系方式</h3>
+                    <p>📞 0755-23766830</p>
+                    <p>📧 service@ydscan.com</p>
+                    <p>📍 深圳市福田区梅林路十三号人武干部培训综合楼706.716</p>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>法律声明 Copyright © 深圳市瀚星人工智能科技有限公司 版权所有
+                <a href="https://beian.miit.gov.cn/" target="_blank" style="color: var(--text-muted);">粤ICP备18065261号</a></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="./js/modern-effects.js"></script>
+    <script>
+        /* ===== 下载信息集中配置（换版本只改这里） ===== */
+        var DOWNLOAD_URL = './downloads/Reagent-Setup-0.10.3-x64.exe';
+        var FILE_SIZE    = '503.3 MB';
+        var SHA256       = 'D15B38A8E4EDB6BB6BCABE7608E8AF8F1243CC51FCFC81470B77ECA4DEBF19A9';
+
+        document.querySelectorAll('[data-download-link]').forEach(function (a) { a.href = DOWNLOAD_URL; });
+        document.querySelectorAll('[data-file-size]').forEach(function (el) { el.textContent = FILE_SIZE; });
+        document.querySelectorAll('[data-sha256]').forEach(function (el) { el.textContent = SHA256; });
+
+        // 复制校验值
+        document.querySelectorAll('[data-copy-hash]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var done = function () {
+                    btn.textContent = '已复制';
+                    setTimeout(function () { btn.textContent = '复制'; }, 1800);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(SHA256).then(done).catch(done);
+                } else {
+                    var ta = document.createElement('textarea');
+                    ta.value = SHA256;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try { document.execCommand('copy'); } catch (e) {}
+                    document.body.removeChild(ta);
+                    done();
+                }
+            });
+        });
+
+        // 锚点平滑滚动（避开固定导航栏）
+        document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+            anchor.addEventListener('click', function (e) {
+                var id = this.getAttribute('href');
+                if (id === '#' || id === '#download') { /* #download 仍走默认行为 */ }
+                var target = document.querySelector(id);
+                if (!target) return;
+                e.preventDefault();
+                window.scrollTo({ top: target.offsetTop - 90, behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+# ---- 大体积/可再生成的构建产物 ----
+build/app/
+build/app2/
+build/app3/
+build/stage/
+build/out/
+build/tmp/
+build/client/node_modules/
+build/tools/node/
+build/tools/jre/
+build/tools/git/
+build/tools/electron/
+build/tools/nsis-src/
+build/tools/py311/
+build/tools/python/
+build/tools/pi/
+build/vendor/
+
+# ---- 安装包与下载副本（走 GitHub Releases，不进代码库）----
+release/*.exe
+landing/downloads/*.exe
+*.zip
+*.exe
+
+# ---- 密钥 / 凭据 / 本地状态（绝对不能提交）----
+build/keys/
+.memory/
+.acl-recovery/
+.agent-queue/
+*.pem
+*.key
+build/payload/bin/gateway-enroll.txt
+node_modules/
+
+# ---- 本地杂项 ----
+build/nul
+*.log
+tmp/
+
+# ---- 上游应用旧副本 / Python 缓存 ----
+reagent-20261026/
+__pycache__/
+*.pyc
+*.xlsx
