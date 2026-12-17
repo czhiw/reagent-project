@@ -37,7 +37,8 @@ if (Test-Path $dbBefore) {
 # ---------------------------------------------------------------- Phase A
 L "=== A) 完整版 0.11.1 -> 0.12.0 静默覆盖安装 ==="
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$p = Start-Process -FilePath $setupFull -ArgumentList '/S' -PassThru -Wait
+$p = Start-Process -FilePath $setupFull -ArgumentList '/S' -PassThru
+while (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 5 }
 $sw.Stop()
 L "安装退出码: $($p.ExitCode) 耗时: $([math]::Round($sw.Elapsed.TotalSeconds,0))s"
 
@@ -73,7 +74,8 @@ L "A 结论: $(if ($passFull) {'PASS'} else {'FAIL'})"
 # ---------------------------------------------------------------- Phase B
 L "=== B) 纯净版 0.1.0 静默安装（独立目录/独立数据目录） ==="
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$p2 = Start-Process -FilePath $setupPure -ArgumentList "/S /DATADIR=$pureData /D=$pureDir" -PassThru -Wait
+$p2 = Start-Process -FilePath $setupPure -ArgumentList "/S /DATADIR=$pureData /D=$pureDir" -PassThru
+while (Get-Process -Id $p2.Id -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 5 }
 $sw.Stop()
 L "纯净版安装退出码: $($p2.ExitCode) 耗时: $([math]::Round($sw.Elapsed.TotalSeconds,0))s"
 
@@ -108,7 +110,8 @@ L "纯净版 API 未登录探测: $(CurlCode 'https://127.0.0.1:8787/api/setting
 # 卸载纯净版
 L "=== C) 卸载纯净版 ==="
 if (Test-Path "$pureDir\Uninstall.exe") {
-    $pu = Start-Process -FilePath "$pureDir\Uninstall.exe" -ArgumentList '/S' -PassThru -Wait
+    $pu = Start-Process -FilePath "$pureDir\Uninstall.exe" -ArgumentList '/S' -PassThru
+    while (Get-Process -Id $pu.Id -ErrorAction SilentlyContinue) { Start-Sleep -Seconds 3 }
     L "卸载退出码: $($pu.ExitCode)"
 } else { L "FAIL 找不到 Uninstall.exe" }
 Start-Sleep -Seconds 5
