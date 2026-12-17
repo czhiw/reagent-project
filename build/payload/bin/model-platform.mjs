@@ -49,32 +49,40 @@ const bareUrl = (u) => String(u || '').trim().replace(/\/+$/, '').toLowerCase();
 const errText = (res) => (res.data && res.data.error) || res.status;
 
 /**
- * 从模型服务拉一次 /models，按 modality 剔除生成类模型（image-out / video-out …）。
- * 拉不到时原样返回，不影响平台配置。
+ * 从模型服务拉一次 /models，剔除生成类模型（文生图 / 文生视频 / 向量 / 重排 …）。
+ * 判断依据：modality 以 -out 结尾，或模型名命中常见生成类关键字（服务端未给 modality 时兜底）。
+ * 拉不到 /models 时按名字兜底过滤。
  * @returns {Promise<string[]>}
  */
+const NON_CHAT_NAME = /(^|[\/_.-])(image|video|tts|asr|audio|embed|embedding|rerank|kling|wan|i2v|t2v)([\/_.\d-]|$)/i;
+
 export async function filterChatModels(baseUrl, apiKey, modelIds, note) {
+	const nonChat = new Set();
 	try {
 		const res = await request(`${String(baseUrl || '').trim().replace(/\/+$/, '')}/models`, {
 			headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
 			timeout: 15000,
 		});
 		const entries = res.data && Array.isArray(res.data.data) ? res.data.data : null;
-		if (!entries) return modelIds;
-		const nonChat = new Set();
-		for (const entry of entries) {
-			if (!entry || typeof entry !== 'object') continue;
-			const modality = typeof entry.modality === 'string' ? entry.modality : '';
-			if (/-out$/i.test(modality)) nonChat.add(String(entry.id || ''));
+		if (entries) {
+			for (const entry of entries) {
+				if (!entry || typeof entry !== 'object') continue;
+				const modality = typeof entry.modality === 'string' ? entry.modality : '';
+				if (/-out$/i.test(modality)) nonChat.add(String(entry.id || ''));
+			}
 		}
-		if (!nonChat.size) return modelIds;
-		const kept = modelIds.filter((id) => !nonChat.has(String(id)));
-		if (!kept.length) return modelIds;
-		noteSafe(note, `已跳过 ${modelIds.length - kept.length} 个生成类模型（文生图 / 文生视频）`);
-		return kept;
 	} catch {
-		return modelIds;
+		// 拉不到列表时仍然用名字兜底
 	}
+	for (const id of modelIds) {
+		if (NON_CHAT_NAME.test(String(id))) nonChat.add(String(id));
+	}
+	const kept = modelIds.filter((id) => !nonChat.has(String(id)));
+	if (!kept.length) return modelIds;
+	if (kept.length !== modelIds.length) {
+		noteSafe(note, `已跳过 ${modelIds.length - kept.length} 个非聊天模型（文生图 / 文生视频 / 向量等）`);
+	}
+	return kept;
 }
 
 function noteSafe(note, text) {
@@ -119,10 +127,24 @@ export async function configureModelPlatform({
 		...extra,
 	});
 
-	// 已存在同一地址的平台？直接更新，避免重名冲突
+	// 只认自己建的同名平台（「内置模型服务」）；绝不按地址去认领用户自己建的平台，
+	// 否则会把用户已配好的平台改写成"全量模型"，把模型配置搅成一堆。
 	const listRes = await request(api('/platforms'), opts('GET'));
 	const platforms = ((listRes.data && listRes.data.platforms) || []).filter(Boolean);
-	const existing = platforms.find((p) => bareUrl(p.baseUrl) === bareUrl(baseUrl)) || null;
+	const existing = platforms.find((p) => p.name === name) || null;
+	const foreign = existing ? null : platforms.find((p) => bareUrl(p.baseUrl) === bareUrl(baseUrl)) || null;
+	if (foreign) {
+		note(`已存在使用该地址的模型平台「${foreign.name}」，跳过自动配置（不动用户已有配置）`, 'ok');
+		return {
+			platformId: foreign.id,
+			modelIds: [],
+			defaultModel: '',
+			defaultModelId: '',
+			created: false,
+			removedLegacy: 0,
+			skipped: true,
+		};
+	}
 
 	// 1) 拉取模型（= 点「拉取模型」）
 	const preview = await request(

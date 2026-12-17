@@ -39,6 +39,8 @@ DB_PATH = os.path.join(BASE, "data", "gateway.db")
 ADMIN_KEY_PATH = os.path.join(BASE, "data", "admin.key")
 FRPS_TOKEN_PATH = os.path.join(BASE, "data", "frps.token")
 NGINX_DIR = "/etc/nginx/conf.d/rgtg-users"
+OFFLINE_PAGE_DIR = os.environ.get("RGTG_OFFLINE_PAGE_DIR", "/opt/rgtg/www")
+OFFLINE_PAGE_NAME = "offline.html"
 # 优先用 Let's Encrypt 正式证书（域名可信，浏览器/App 不再报错）；没有就回退自签
 LE_DIR = os.environ.get("RGTG_LE_DIR", "/etc/letsencrypt/live/reagent.ominibits.cn")
 CERT = os.path.join(LE_DIR, "fullchain.pem") if os.path.exists(os.path.join(LE_DIR, "fullchain.pem")) else os.path.join(BASE, "conf", "gw.crt")
@@ -146,6 +148,9 @@ def nginx_conf(machine_code, public_port, backend_port):
         "    ssl_protocols TLSv1.2 TLSv1.3;",
         "",
         _proxy_block(backend_port),
+        "    proxy_intercept_errors on;",
+        "    error_page 502 503 504 /__offline.html;",
+        f"    location = /__offline.html {{ internal; root {OFFLINE_PAGE_DIR}; }}",
         f"    location / {{ proxy_pass https://127.0.0.1:{backend_port}; }}",
         "}",
     ]
@@ -162,6 +167,9 @@ def nginx_conf(machine_code, public_port, backend_port):
             "    ssl_protocols TLSv1.2 TLSv1.3;",
             "",
             _proxy_block(backend_port),
+            "    proxy_intercept_errors on;",
+            "    error_page 502 503 504 /__offline.html;",
+            f"    location = /__offline.html {{ internal; root {OFFLINE_PAGE_DIR}; }}",
             f"    location / {{ proxy_pass https://127.0.0.1:{backend_port}; }}",
             "}",
         ]

@@ -194,8 +194,9 @@ async function ensureCodebuddyRunning() {
 	}
 	// 1.6.x 起为源码包，用内置 Python 运行 run.py（run.py 由安装包提供）
 	const runner = path.join(CODEBUDDY_DIR, 'run.py');
+	// 纯净版安装包不含内置模型服务：没有 run.py 就静默跳过，不报错
+	if (!fs.existsSync(runner)) return;
 	const python = path.join(ROOT, 'runtime', 'py311', 'python.exe');
-	if (!fs.existsSync(runner)) throw new Error(`未找到 ${runner}，安装包可能不完整`);
 	if (!fs.existsSync(python)) throw new Error(`未找到内置 Python：${python}`);
 	note('正在启动本地模型服务…');
 	fs.mkdirSync(path.join(CODEBUDDY_DIR, 'logs'), { recursive: true });

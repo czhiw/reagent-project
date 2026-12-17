@@ -4,7 +4,7 @@
 #        可选参数: -Version 0.1.0   -SkipDownload
 # ============================================================================
 param(
-    [string]$Version = "0.11.0",
+    [string]$Version = "0.12.0",
     [switch]$SkipDownload
 )
 
@@ -19,7 +19,7 @@ $ToolsDir  = Join-Path $BuildDir "tools"
 $StageDir  = Join-Path $BuildDir "stage"
 $OutDir    = Join-Path $BuildDir "out"
 $RelDir    = Join-Path $RepoRoot "release"
-$SourceZip = Join-Path $RepoRoot "reagent-1.0.001.zip"
+$SourceZip = Join-Path $RepoRoot "reagent-1.0.002-windows-x64.zip"
 
 $NodeVersion = "24.21.0"
 $JreZip      = "OpenJDK21U-jre_x64_windows_hotspot_21.0.13.1_2.zip"
@@ -324,8 +324,12 @@ try {
 
 $setup = Join-Path $OutDir "Reagent-Setup-$Version-x64.exe"
 Copy-Item $setup (Join-Path $RelDir "Reagent-Setup-$Version-x64.exe") -Force
+$VerDir = Join-Path $RelDir "v1.0.002"
+New-Item -ItemType Directory -Force -Path $VerDir | Out-Null
+Copy-Item $setup (Join-Path $VerDir "Reagent-Setup-$Version-x64.exe") -Force
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
 Write-Step "完成"
 Write-Host "    产物: $RelDir\Reagent-Setup-$Version-x64.exe" -ForegroundColor Yellow
+Write-Host "    产物: $VerDir\Reagent-Setup-$Version-x64.exe" -ForegroundColor Yellow
 Write-Host "    大小: $([math]::Round((Get-Item $setup).Length/1MB,1)) MB" -ForegroundColor Yellow
 Write-Host "    SHA256: $hash" -ForegroundColor Yellow

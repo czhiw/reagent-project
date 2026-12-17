@@ -5,7 +5,7 @@
 | 文件 | 说明 | 放到服务器哪里 |
 |---|---|---|
 | `reagent.html` | 落地页（单文件，含样式） | 网站**根目录**（与 `index.html` 同级） |
-| `downloads/Reagent-Setup-0.10.3-x64.exe` | 安装包（503.3 MB） | 网站根目录下的 `downloads/` |
+| `downloads/Reagent-Setup-0.11.1-x64.exe` | 安装包（503.3 MB） | 网站根目录下的 `downloads/` |
 
 最终访问地址：`https://www.ydscan.net/reagent.html`
 
@@ -18,7 +18,7 @@
 ├── index.html
 ├── reagent.html            ← 新增
 ├── downloads/              ← 新增目录
-│   └── Reagent-Setup-0.10.3-x64.exe
+│   └── Reagent-Setup-0.11.1-x64.exe
 ├── css/  images/  js/      ← 复用现有资源（页面已引用）
 ```
 
@@ -54,14 +54,14 @@ location /downloads/ {
 `reagent.html` 底部 `<script>` 开头：
 
 ```js
-var DOWNLOAD_URL = './downloads/Reagent-Setup-0.10.3-x64.exe';
+var DOWNLOAD_URL = './downloads/Reagent-Setup-0.11.1-x64.exe';
 var FILE_SIZE    = '175.3 MB';
 var SHA256       = '7F91D41A...9FC8';
 ```
 
 页面里所有下载按钮、大小文案、校验值都由这三处驱动（`data-download-link` / `data-file-size` / `data-sha256`）。
 
-取校验值：`certutil -hashfile Reagent-Setup-0.10.3-x64.exe SHA256`
+取校验值：`certutil -hashfile Reagent-Setup-0.11.1-x64.exe SHA256`
 
 ## 4. 把入口接到全站导航
 
@@ -89,10 +89,10 @@ var SHA256       = '7F91D41A...9FC8';
 
 ## 5. 内容维护要点
 
-- **版本号**出现在 5 处：部署注释里的文件名、Hero 徽标（`WINDOWS 版已发布 · v0.10.3`）、下载卡片（`版本 v0.10.3`）、
+- **版本号**出现在 5 处：部署注释里的文件名、Hero 徽标（`WINDOWS 版已发布 · v0.11.1`）、下载卡片（`版本 v0.11.1`）、
   FAQ 里的文件名、底部 `<script>` 的 `DOWNLOAD_URL`。改版本时建议直接全局替换版本号（`0.7.0`）与 SHA256。
 - **安装包信息**（大小 / SHA256 / 支持系统 / 是否需要管理员）必须与实际安装包一致，
-  页面上的「无需管理员权限」「约 1100 MB 磁盘占用」均来自实际打包参数（v0.10.3：exe 503.3 MB，安装后约 1500 MB）。
+  页面上的「无需管理员权限」「约 1100 MB 磁盘占用」均来自实际打包参数（v0.11.1：exe 503.3 MB，安装后约 1500 MB）。
 - **FAQ** 里提到了 SmartScreen 提示、自签名证书、8787 端口占用，改版安装包后请同步核对。
 
 ## 6. 建议（可选）

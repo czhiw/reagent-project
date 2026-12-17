@@ -455,6 +455,59 @@ function runUpdateAgent(args, { capture = false } = {}) {
 	return child;
 }
 
+function tunnelStatus() {
+	try {
+		return JSON.parse(fs.readFileSync(path.join(dataDir, 'tunnel-status.json'), 'utf8'));
+	} catch {
+		return {};
+	}
+}
+
+function runTunnelRepair() {
+	const script = path.join(root, 'bin', 'tunnel.mjs');
+	if (!fs.existsSync(script)) {
+		dialog.showMessageBox({ type: 'error', message: '缺少 bin/tunnel.mjs', detail: '安装不完整，请重新安装 ReAgent。' });
+		return;
+	}
+	clientLog('开始修复隧道组件（tunnel.mjs --repair）');
+	const r = spawnSync(nodeExe, [script, '--repair'], { cwd: root, env: childEnv, encoding: 'utf8', timeout: 180000, windowsHide: true });
+	const out = `${(r.stdout || '').trim()}
+${(r.stderr || '').trim()}`.trim();
+	clientLog('修复隧道输出：' + out.slice(0, 800));
+	const status = tunnelStatus();
+	if (status.ok) {
+		dialog.showMessageBox({ type: 'info', message: '隧道已恢复', detail: `公网地址：${status.url || '（未知）'}`, buttons: ['好'] });
+	} else {
+		dialog.showMessageBox({
+			type: 'warning',
+			message: '隧道仍未恢复',
+			detail: `${status.reason || out || '未知原因'}
+
+常见原因：安全软件（360/火绒/Defender）把 bin\frpc.exe 隔离了。
+请把安装目录加入白名单后，再点一次「修复隧道」。`,
+			buttons: ['好'],
+		});
+	}
+	trayMenuRebuild?.();
+}
+
+let tunnelNotified = false;
+function checkTunnelHealth() {
+	const status = tunnelStatus();
+	if (status.needsRepair && !tunnelNotified) {
+		tunnelNotified = true;
+		clientLog('检测到隧道组件缺失：' + (status.reason || ''));
+		try {
+			tray?.displayBalloon({
+				title: '公网访问不可用',
+				content: '隧道程序（frpc.exe）缺失，可能被安全软件隔离了。右键托盘图标选「修复隧道」即可自动恢复。',
+				iconType: 'warning',
+			});
+		} catch {}
+		trayMenuRebuild?.();
+	}
+}
+
 function scheduleUpdateCheck() {
 	const prefs = readPrefs();
 	if (prefs.updateDisabled) return;
@@ -637,6 +690,11 @@ function buildTray() {
 						? { label: `升级到 ${ready.version}（已下载）`, click: () => promptUpgrade() }
 						: { label: '检查更新', click: () => promptUpgrade() };
 				})(),
+				(() => {
+					const status = tunnelStatus();
+					if (status.needsRepair) return { label: '修复隧道（自动下载 frpc）', click: () => runTunnelRepair() };
+					return { label: '检查公网隧道', click: () => { checkTunnelHealth(); runTunnelRepair(); } };
+				})(),
 				{
 					label: '重启服务',
 					click: async () => {
@@ -749,6 +807,8 @@ async function boot() {
 	buildTray();
 	ensureTunnel();
 	scheduleUpdateCheck();
+	setTimeout(checkTunnelHealth, 20 * 1000);
+	setInterval(checkTunnelHealth, 60 * 1000);
 	clientLog('boot 完成');
 }
 

@@ -40,10 +40,10 @@ rem background onboarding helper (license gate / CodeBuddy auto-configuration)
 netstat -ano -p TCP | findstr /C:":%ONBOARD_PORT% " | findstr /I LISTENING >nul 2>&1
 if errorlevel 1 "%REAGENT_NODE%" "%REAGENT_ROOT%\bin\onboard.mjs" --daemon-start >nul 2>&1
 
-rem make sure the bundled CodeBuddy2API service is up
-"%REAGENT_NODE%" "%REAGENT_ROOT%\bin\onboard.mjs" --ensure-codebuddy >nul 2>&1
-rem ---- 公网隧道：拿到公网地址供手机 App 使用（失败不影响本地使用） ----
-"%REAGENT_NODE%" "%REAGENT_ROOT%\bin\tunnel.mjs" --ensure >nul 2>&1
+rem make sure the bundled CodeBuddy2API service is up (pure build has no model service: skip)
+if exist "%REAGENT_ROOT%\codebuddy\run.py" "%REAGENT_NODE%" "%REAGENT_ROOT%\bin\onboard.mjs" --ensure-codebuddy >nul 2>&1
+rem ---- start public tunnel for mobile App (failure does not affect local use) ----
+if exist "%REAGENT_ROOT%\bin\tunnel.mjs" "%REAGENT_NODE%" "%REAGENT_ROOT%\bin\tunnel.mjs" --ensure >nul 2>&1
 
 :end
 endlocal & exit /b %CODE%

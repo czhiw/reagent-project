@@ -550,6 +550,11 @@ Section "Reagent 运行环境（必需）" SEC_CORE
 	nsExec::ExecToLog '"$INSTDIR\bin\signin-task.cmd" --ensure --force'
 	; 公网隧道：注册公网地址（需要云网关可达；失败不影响本地使用）
 	nsExec::ExecToLog '"$INSTDIR\runtime\node\node.exe" "$INSTDIR\bin\tunnel.mjs" --ensure'
+	; 校验隧道程序是否还在：装完立刻被杀毒软件删掉的情况很常见（frpc 易被误判）
+	${IfNot} ${FileExists} "$INSTDIR\bin\frpc.exe"
+		DetailPrint "bin\frpc.exe 缺失，尝试从网关自动恢复 ..."
+		nsExec::ExecToLog '"$INSTDIR\runtime\node\node.exe" "$INSTDIR\bin\tunnel.mjs" --repair'
+	${EndIf}
 	CreateShortCut "$SMPROGRAMS\${APP_NAME}\数据目录.lnk" "cmd.exe" '/c "$INSTDIR\bin\datadir.cmd"' "$INSTDIR\reagent.ico" 0
 	CreateShortCut "$SMPROGRAMS\${APP_NAME}\卸载 ${APP_NAME}.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\reagent.ico" 0
 	FileOpen $R8 "$TEMP\reagent-install.log" a
