@@ -36,6 +36,9 @@ set "CODE=%ERRORLEVEL%"
 if not "%CODE%"=="0" goto :end
 echo URL: %REAGENT_URL%
 
+:end
+echo URL: %REAGENT_URL%
+
 rem background onboarding helper (license gate / CodeBuddy auto-configuration)
 netstat -ano -p TCP | findstr /C:":%ONBOARD_PORT% " | findstr /I LISTENING >nul 2>&1
 if errorlevel 1 "%REAGENT_NODE%" "%REAGENT_ROOT%\bin\onboard.mjs" --daemon-start >nul 2>&1

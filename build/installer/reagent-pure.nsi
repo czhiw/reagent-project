@@ -1,7 +1,8 @@
 ﻿; ============================================================================
-;  Reagent 纯净版 - Windows 安装包脚本 (NSIS 3, Unicode)
-;  与完整版差异：不含内置模型服务（codebuddy）与公网隧道（frpc/tunnel）
-;  编译: makensis /DVERSION=0.1.0 reagent-pure.nsi
+;  Reagent 安装包脚本（不含内置模型服务 / 公网隧道变体，NSIS 3, Unicode）
+;  对外与完整版完全一致（名称 / 注册表 / 安装目录 / 快捷方式），仅载荷不同：
+;  不含内置模型服务（codebuddy / py311）与公网隧道（frpc / tunnel / update-agent）
+;  编译: makensis /DVERSION=0.12.0 reagent-pure.nsi
 ; ============================================================================
 
 Unicode true
@@ -16,7 +17,7 @@ Unicode true
 
 ; ---------------------------------------------------------------- 可配置项
 !ifndef VERSION
-	!define VERSION "0.1.0"
+	!define VERSION "0.12.0"
 !endif
 !ifndef STAGE
 	!define STAGE "..\stage"
@@ -25,20 +26,20 @@ Unicode true
 	!define ICON "..\tools\icon\reagent.ico"
 !endif
 
-!define APP_NAME       "ReagentPure"
-!define APP_LABEL     "ReAgent 纯净版"
-!define APP_DISPLAY    "ReAgent 纯净版（独立运行环境）"
+!define APP_NAME       "Reagent"
+!define APP_LABEL     "Reagent"
+!define APP_DISPLAY    "Reagent 智能体工作台"
 !define APP_PUBLISHER  ""
-!define APP_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ReagentPure"
+!define APP_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Reagent"
 !define APP_RUN_KEY    "Software\Microsoft\Windows\CurrentVersion\Run"
 !define APP_PORT       "8787"
 
 ; ---------------------------------------------------------------- 基本信息
 Name "${APP_DISPLAY}"
-OutFile "..\out\Reagent-Pure-Setup-${VERSION}-x64.exe"
+OutFile "..\out\Reagent-Setup-${VERSION}-x64.exe"
 BrandingText "${APP_NAME} ${VERSION}"
-InstallDir "$LOCALAPPDATA\Programs\ReagentPure"
-InstallDirRegKey HKCU "Software\ReagentPure" "InstallDir"
+InstallDir "$LOCALAPPDATA\Programs\Reagent"
+InstallDirRegKey HKCU "Software\Reagent" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
@@ -329,7 +330,7 @@ Function .onInit
 	${EndIf}
 	; 未指定时：沿用上次选择 > 环境变量 > 默认位置（静默安装同样适用）
 	${If} $DataDir == ""
-		ReadRegStr $DataDir HKCU "Software\ReagentPure" "DataDir"
+		ReadRegStr $DataDir HKCU "Software\Reagent" "DataDir"
 	${EndIf}
 	${If} $DataDir == ""
 		ReadEnvStr $DataDir "REAGENT_WEB_DATA_DIR"
@@ -413,7 +414,7 @@ Section "Reagent 运行环境（必需）" SEC_CORE
 	SetOutPath "$INSTDIR\tools"
 	File /r "${STAGE}\tools\*.*"
 
-	; 内置模型服务：纯净版不含（无 codebuddy 目录，server-start.cmd 自动跳过）
+	; 本安装包不含内置模型服务（无 codebuddy 目录，server-start.cmd 自动跳过）
 
 	; 桌面客户端外壳（Electron：内置 Chromium，独立窗口 + 托盘）
 	SetOutPath "$INSTDIR\client"
@@ -483,11 +484,11 @@ Section "Reagent 运行环境（必需）" SEC_CORE
 	FileWrite $R8 "STEP datadir-done$\r$\n"
 	FileClose $R8
 	; 注册表
-	WriteRegStr HKCU "Software\ReagentPure" "InstallDir" "$INSTDIR"
-	WriteRegStr HKCU "Software\ReagentPure" "Version" "${VERSION}"
-	WriteRegStr HKCU "Software\ReagentPure" "DataDir" "$DataDir"
-	; 不写共享的用户环境变量 REAGENT_WEB_DATA_DIR（会覆盖另一个产品线的值），
-	; 数据目录由本产品线的 bin\env.cmd 从注册表读取
+	WriteRegStr HKCU "Software\Reagent" "InstallDir" "$INSTDIR"
+	WriteRegStr HKCU "Software\Reagent" "Version" "${VERSION}"
+	WriteRegStr HKCU "Software\Reagent" "DataDir" "$DataDir"
+	; 同时写入用户环境变量，供所有启动方式（快捷方式 / 自启 / 脚本）统一读到
+	WriteRegExpandStr HKCU "Environment" "REAGENT_WEB_DATA_DIR" "$DataDir"
 	WriteUninstaller "$INSTDIR\Uninstall.exe"
 	FileOpen $R8 "$TEMP\reagent-install.log" a
 	FileWrite $R8 "STEP uninstaller-written$\r$\n"
@@ -535,7 +536,7 @@ Section "Reagent 运行环境（必需）" SEC_CORE
 	CreateShortCut "$SMPROGRAMS\${APP_NAME}\使用说明.lnk" "notepad.exe" '"$INSTDIR\README.txt"' "$INSTDIR\reagent.ico" 0
 	CreateShortCut "$SMPROGRAMS\${APP_NAME}\诊断（启动异常时）.lnk" "cmd.exe" '/c "$INSTDIR\bin\diagnose.cmd"' "$INSTDIR\reagent.ico" 0
 	CreateShortCut "$SMPROGRAMS\${APP_NAME}\启动（显示窗口，排查用）.lnk" "cmd.exe" '/c "$INSTDIR\bin\server-start.cmd" & pause' "$INSTDIR\reagent.ico" 0
-	; 纯净版没有模型管理面板（8001）与公网隧道：不创建对应入口，也不启动隧道
+	; 本安装包没有模型管理面板（8001）与公网隧道：不创建对应入口，也不启动隧道
 	CreateShortCut "$SMPROGRAMS\${APP_NAME}\每日签到（积分领取）.lnk" "cmd.exe" '/c "$INSTDIR\bin\workbuddy-signin.cmd"' "$INSTDIR\reagent.ico" 0
 	; 自动签到计划任务：只要用户登录过 CodeBuddy，每天静默领取积分（无需点击）
 	; 注册失败不影响安装（企业策略可能禁止创建计划任务）
@@ -620,8 +621,9 @@ Function un.DataPageLeave
 	SendMessage $ModeRestoreRadio ${BM_GETCHECK} 0 0 $0
 	${If} $0 == ${BST_CHECKED}
 		StrCpy $UnBackupMode 1
-		; 选了「直接删除」再确认一次（避免手滑）
-		MessageBox MB_YESNO|MB_ICONEXCLAMATION "确定不备份、直接删除全部数据吗？删除后无法恢复。" /SD IDNO IDNO +2
+		; 选了「直接删除」再确认一次（避免手滑）：选「是」= 继续卸载，选「否」= 取消卸载。
+		; 用显式标签跳转（不再用 +N 相对跳转：之前 IDNO +2 判断写反，导致点「是」反而取消卸载）
+		MessageBox MB_YESNO|MB_ICONEXCLAMATION "确定不备份、直接删除全部数据吗？删除后无法恢复。" /SD IDNO IDYES un_DataDeleteConfirmed
 		MessageBox MB_ICONSTOP "已取消卸载。" /SD IDOK
 		Abort
 	${Else}
@@ -631,14 +633,16 @@ Function un.DataPageLeave
 			StrCpy $RestoreZip "$DOCUMENTS\Reagent备份"
 			${NSD_SetText} $RestoreZipInput "$RestoreZip"
 		${EndIf}
+		Return
 	${EndIf}
+un_DataDeleteConfirmed:
 FunctionEnd
 Section "Uninstall"
 	; v0.6.9：先把自带的清理工具解到 $PLUGINSDIR 并跑一遍，避免卸载时旧进程占文件
 	!insertmacro ReagentPreCleanInstallDir
 
 	; 读取安装时选择的数据目录（下面提示删除数据 / 保留数据时使用）
-	ReadRegStr $DataDir HKCU "Software\ReagentPure" "DataDir"
+	ReadRegStr $DataDir HKCU "Software\Reagent" "DataDir"
 	${If} $DataDir == ""
 		StrCpy $DataDir "$LOCALAPPDATA\Reagent\data"
 	${EndIf}
@@ -709,7 +713,8 @@ Section "Uninstall"
 	Pop $0
 	DeleteRegValue HKCU "${APP_RUN_KEY}" "${APP_NAME}"
 	DeleteRegKey HKCU "${APP_UNINST_KEY}"
-	DeleteRegKey HKCU "Software\ReagentPure"
+	DeleteRegKey HKCU "Software\Reagent"
+	DeleteRegValue HKCU "Environment" "REAGENT_WEB_DATA_DIR"
 
 	Delete "$DESKTOP\${APP_LABEL}.lnk"
 	Delete "$SMPROGRAMS\${APP_NAME}\${APP_LABEL}.lnk"

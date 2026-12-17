@@ -25,7 +25,7 @@ rem 优先级：注册表（安装时写入，始终最新）> 环境变量 > 默认位置
 rem 若反过来，重装后从旧会话（Explorer）启动的进程会带着上一次的
 rem REAGENT_WEB_DATA_DIR，把新选择的数据目录盖掉（v0.7.0 真机 E2E 实测到）。
 set "REAGENT_WEB_DATA_DIR="
-for /f "tokens=2,*" %%a in ('reg query "HKCU\Software\ReagentPure" /v DataDir 2^>nul ^| findstr /i DataDir') do if not defined REAGENT_WEB_DATA_DIR set "REAGENT_WEB_DATA_DIR=%%b"
+for /f "tokens=2,*" %%a in ('reg query "HKCU\Software\Reagent" /v DataDir 2^>nul ^| findstr /i DataDir') do if not defined REAGENT_WEB_DATA_DIR set "REAGENT_WEB_DATA_DIR=%%b"
 if not defined REAGENT_WEB_DATA_DIR set "REAGENT_WEB_DATA_DIR=%LOCALAPPDATA%\Reagent\data"
 if not exist "%REAGENT_WEB_DATA_DIR%" mkdir "%REAGENT_WEB_DATA_DIR%" 2>nul
 rem listen port

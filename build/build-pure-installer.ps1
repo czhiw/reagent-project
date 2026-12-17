@@ -5,7 +5,7 @@
 #        可选参数: -Version 0.1.0 -SkipDownload -AppZip <主程序zip路径>
 # ============================================================================
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.12.0",
     [switch]$SkipDownload,
     [string]$AppZip = ""
 )
@@ -232,7 +232,11 @@ if (-not (Test-Path $PayloadBin)) { throw "缺少纯净版脚本集：$PayloadBi
 if ($LASTEXITCODE -ne 0) { throw "生成图标失败" }
 New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "bin") | Out-Null
 Copy-Item (Join-Path $PayloadBin "*") (Join-Path $StageDir "bin") -Recurse -Force
-Copy-Item (Join-Path $BuildDir "payload\README.txt") (Join-Path $StageDir "README.txt") -Force
+$readmeNoModel = Join-Path $PayloadDir "README-nomodel.txt"
+if (-not (Test-Path $readmeNoModel)) { $readmeNoModel = Join-Path $RepoRoot "build\payload-README-nomodel.txt" }
+if (-not (Test-Path $readmeNoModel)) { $readmeNoModel = Join-Path $BuildDir "payload\README-nomodel.txt" }
+if (-not (Test-Path $readmeNoModel)) { throw "缺少无模型版使用说明 README-nomodel.txt" }
+Copy-Item $readmeNoModel (Join-Path $StageDir "README.txt") -Force
 Write-Ok "payload"
 
 Write-Step "替换 HTTPS 证书（带 SAN：localhost / 127.0.0.1，安装时写入受信任根）"
@@ -274,7 +278,7 @@ $clientMb = [int](((Get-ChildItem $clientDir -Recurse -File | Measure-Object -Pr
 Write-Ok "client 组装完成（$clientMb MB）"
 
 Write-Step "应用定制补丁（上传上限 1024MB / 企业名称留空 / 授权页 / 引导接口）"
-& (Join-Path $StageDir "runtime\node\node.exe") (Join-Path $ToolsDir "patch-app.mjs") (Join-Path $StageDir "app")
+& (Join-Path $StageDir "runtime\node\node.exe") (Join-Path $ToolsDir "patch-app.mjs") (Join-Path $StageDir "app") "--no-model-service"
 if ($LASTEXITCODE -ne 0) { throw "应用补丁失败" }
 Write-Ok "定制补丁"
 
@@ -291,10 +295,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "makensis 失败" }
 } finally { Pop-Location }
 
-$setup = Join-Path $OutDir "Reagent-Pure-Setup-$Version-x64.exe"
-Copy-Item $setup (Join-Path $VerDir "Reagent-Pure-Setup-$Version-x64.exe") -Force
+$setup = Join-Path $OutDir "Reagent-Setup-$Version-x64.exe"
+Copy-Item $setup (Join-Path $VerDir "Reagent-Setup-$Version-x64.exe") -Force
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
 Write-Step "完成"
-Write-Host "    产物: $VerDir\Reagent-Pure-Setup-$Version-x64.exe" -ForegroundColor Yellow
+Write-Host "    产物: $VerDir\Reagent-Setup-$Version-x64.exe" -ForegroundColor Yellow
 Write-Host "    大小: $([math]::Round((Get-Item $setup).Length/1MB,1)) MB" -ForegroundColor Yellow
 Write-Host "    SHA256: $hash" -ForegroundColor Yellow

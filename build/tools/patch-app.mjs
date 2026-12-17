@@ -5,8 +5,10 @@
  *  2. 企业名称默认值清空（保持空白）
  *  3. 服务端注入“授权网关”接口（无需登录即可读取机器码 / 上传授权文件 / 代理本地引导服务）
  *  4. dist/client/index.html 替换为“授权 → 初始化管理员 → 自动配置”一体化引导页
+ *     （带 --no-model-service 时为“授权 → 初始化管理员 → 进入工作台”，不含模型自动配置；
+ *       用于不含内置模型服务的安装包）
  *
- * 用法: node tools/patch-app.mjs [stageAppDir]
+ * 用法: node tools/patch-app.mjs [stageAppDir] [--no-model-service]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +19,7 @@ const serverPath = path.join(appDir, 'dist', 'server', 'index.js');
 const indexPath = path.join(appDir, 'dist', 'client', 'index.html');
 
 const NL = String.fromCharCode(10);
+const NO_MODEL_SERVICE = process.argv.includes('--no-model-service') || process.env.REAGENT_NO_MODEL_SERVICE === '1';
 
 /* ---------------------------------------------- 模型接入条款（构建期嵌入） */
 const TERMS_FILE = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'payload', 'terms', 'model-access-v1.2.md');
@@ -1272,13 +1275,168 @@ window.addEventListener('keydown', (e) => {
 `;
 }
 
+/* ------------------------------------------------ no-model-service 变体
+ * 不含内置模型服务（codebuddy / 8001）的安装包：引导页去掉“3 · 模型自动配置”整步，
+ * 流程为「1 软件授权 → 2 管理员账号 → 进入工作台」，不出现模型接入条款与模型配置说明。
+ */
+function buildNoModelScript(entry) {
+	const L = [
+		'const ENTRY = ' + JSON.stringify(entry) + ';',
+		'const $ = (id) => document.getElementById(id);',
+		'const state = { licensed: false, initialized: false };',
+		'function setMsg(el, text, kind) { const node = $(el); node.textContent = text; node.className = "msg " + (kind || "info"); }',
+		'function hideMsg(el) { const node = $(el); if (node) node.className = "msg hidden"; }',
+		'function setStep(n) {',
+		'	document.querySelectorAll(".step-pill").forEach((p) => { const i = Number(p.dataset.step); p.classList.toggle("active", i === n); p.classList.toggle("done", i < n); });',
+		'	document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("hidden", p.id !== "pane" + n));',
+		'}',
+		'async function api(path, options = {}) {',
+		'	const res = await fetch(path, { credentials: "include", ...options });',
+		'	const text = await res.text();',
+		'	let data = null;',
+		'	try { data = text ? JSON.parse(text) : null; } catch { data = { error: text }; }',
+		'	return { ok: res.ok, status: res.status, data };',
+		'}',
+		'function loadApp() {',
+		'	const gateStyle = document.getElementById("gate-style");',
+		'	if (gateStyle) gateStyle.remove();',
+		'	document.documentElement.removeAttribute("style");',
+		'	document.body.removeAttribute("style");',
+		'	document.body.removeAttribute("class");',
+		'	const s = document.createElement("script");',
+		'	s.type = "module";',
+		'	s.src = ENTRY;',
+		'	document.body.innerHTML = \'<div id="root"></div>\';',
+		'	document.body.appendChild(s);',
+		'}',
+		'function reveal() { const mask = document.getElementById("bootMask"); if (mask) mask.classList.add("hidden"); document.body.classList.add("ready"); }',
+		'async function boot() {',
+		'	const g = await api("/api/settings/system/license/gate");',
+		'	const gate = g.data || {};',
+		'	if (gate.status === "valid") {',
+		'		state.licensed = true;',
+		'		try { const st = await api("/api/auth/status"); state.initialized = !!(st.data && st.data.initialized); } catch {}',
+		'		if (state.initialized) { loadApp(); return; }',
+		'		reveal(); setStep(2); return;',
+		'	}',
+		'	reveal(); setStep(1);',
+		'	setMsg("msg1", "授权状态：" + (gate.status === "expired" ? "授权已过期，请重新获取" : "未授权") + (gate.message ? "（" + gate.message + "）" : ""), "info");',
+		'}',
+		'async function continueAfterLicense() {',
+		'	reveal();',
+		'	let initialized = false;',
+		'	try { const st = await api("/api/auth/status"); initialized = !!(st.data && st.data.initialized); } catch {}',
+		'	state.initialized = initialized;',
+		'	if (!initialized) { setStep(2); return; }',
+		'	loadApp();',
+		'}',
+		'/* 步骤 1：软件授权 */',
+		'$("copyCode").addEventListener("click", async () => {',
+		'	const v = $("machineCode").value;',
+		'	try { await navigator.clipboard.writeText(v); $("copyCode").textContent = "已复制"; }',
+		'	catch { $("machineCode").select(); document.execCommand("copy"); $("copyCode").textContent = "已复制"; }',
+		'	setTimeout(() => ($("copyCode").textContent = "复制"), 1600);',
+		'});',
+		'$("refreshBtn").addEventListener("click", () => boot());',
+		'let pickedFile = null;',
+		'const drop = $("drop");',
+		'const fileInput = $("fileInput");',
+		'drop.addEventListener("click", () => fileInput.click());',
+		'drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });',
+		'drop.addEventListener("dragleave", () => drop.classList.remove("over"));',
+		'drop.addEventListener("drop", (e) => {',
+		'	e.preventDefault(); drop.classList.remove("over");',
+		'	if (e.dataTransfer.files && e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]);',
+		'});',
+		'fileInput.addEventListener("change", () => { if (fileInput.files[0]) pick(fileInput.files[0]); });',
+		'function pick(file) {',
+		'	pickedFile = file;',
+		'	$("fileName").textContent = file.name + "  (" + Math.max(1, Math.round(file.size / 1024)) + " KB)";',
+		'	$("installBtn").disabled = false;',
+		'	hideMsg("msg1");',
+		'}',
+		'$("installBtn").addEventListener("click", async () => {',
+		'	if (!pickedFile) return;',
+		'	$("installBtn").disabled = true;',
+		'	setMsg("msg1", "正在校验并安装授权文件…", "info");',
+		'	const fd = new FormData();',
+		'	fd.append("license", pickedFile, pickedFile.name);',
+		'	const { ok, data } = await api("/api/settings/system/license/gate/install", { method: "POST", body: fd });',
+		'	if (ok && data.status === "valid") {',
+		'		setMsg("msg1", "授权成功，正在继续…", "ok");',
+		'		setTimeout(continueAfterLicense, 700);',
+		'	} else {',
+		'		setMsg("msg1", (data && (data.error || data.message)) || "授权失败，请检查文件是否与本机机器码匹配", "err");',
+		'		$("installBtn").disabled = false;',
+		'	}',
+		'});',
+		'/* 步骤 2：管理员账号 */',
+		'$("adminBtn").addEventListener("click", async () => {',
+		'	const username = $("username").value.trim();',
+		'	const password = $("password").value;',
+		'	if (username.length < 3) return setMsg("msg2", "用户名至少 3 个字符", "err");',
+		'	if (password.length < 8) return setMsg("msg2", "密码至少 8 位", "err");',
+		'	$("adminBtn").disabled = true;',
+		'	setMsg("msg2", "正在创建管理员…", "info");',
+		'	const boot1 = await api("/api/auth/bootstrap", {',
+		'		method: "POST",',
+		'		headers: { "Content-Type": "application/json" },',
+		'		body: JSON.stringify({ username, password }),',
+		'	});',
+		'	if (!boot1.ok) {',
+		'		$("adminBtn").disabled = false;',
+		'		return setMsg("msg2", (boot1.data && boot1.data.error) || "创建失败", "err");',
+		'	}',
+		'	await api("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });',
+		'	// 应用本体自带「新手引导」向导：这里直接把版本标成 1，避免装完又被向导拦一次',
+		'	await api("/api/auth/onboarding", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: 1 }) });',
+		'	state.initialized = true;',
+		'	setMsg("msg2", "初始化完成，正在进入工作台…", "ok");',
+		'	setTimeout(loadApp, 500);',
+		'});',
+		'setTimeout(reveal, 8000);',
+		'boot().catch((e) => { reveal(); setMsg("msg1", "初始化失败：" + e.message + "（可点击刷新授权状态重试）", "err"); });',
+	];
+	return L.join(NL);
+}
+
+function stripModelConfigGate(html) {
+	// 1) 去掉“3 · 模型自动配置”步骤条
+	html = html.replace(/\s*<div class="step-pill" data-step="3">[^<]*<\/div>/, '');
+	// 2) 去掉步骤 3 整块
+	const p3Start = html.indexOf('<!-- 步骤 3：自动配置 -->');
+	const p3End = html.indexOf('<!-- 条款全文 -->');
+	if (p3Start >= 0 && p3End > p3Start) {
+		// 保留 .card 的闭合 </div>（它在 <!-- 条款全文 --> 之前）
+		const keep = html.slice(html.lastIndexOf('	</div>', p3End), p3End);
+		html = html.slice(0, p3Start) + keep + html.slice(p3End);
+	}
+	// 3) 去掉《模型接入使用条款》弹层
+	const modalStart = html.indexOf('<!-- 条款全文 -->');
+	const footIdx = html.indexOf('<div class="foot" id="foot">');
+	if (modalStart >= 0 && footIdx > modalStart) html = html.slice(0, modalStart) + html.slice(footIdx);
+	// 4) 换掉引导页脚本（只保留 授权 → 管理员 → 进入工作台）
+	const entry = (html.match(/const ENTRY = "([^"]+)";/) || [])[1];
+	if (!entry) throw new Error('no-model 引导页：未找到 ENTRY');
+	const sStart = html.indexOf('<script type="module">');
+	const sEnd = html.lastIndexOf('</script>');
+	if (sStart < 0 || sEnd < sStart) throw new Error('no-model 引导页：未找到脚本块');
+	html = html.slice(0, sStart) + '<script type="module">' + NL + buildNoModelScript(entry) + NL + html.slice(sEnd);
+	return html;
+}
+
 function patchIndexHtml() {
 	const backupPath = path.join(path.dirname(indexPath), 'app-original.html');
 	const from = fs.existsSync(backupPath) ? backupPath : indexPath;
 	const original = fs.readFileSync(from, 'utf8');
 	if (!fs.existsSync(backupPath)) fs.writeFileSync(backupPath, original);
-	fs.writeFileSync(indexPath, buildGateHtml(original));
-	console.log('  [gate-page] index.html 已替换为授权引导页（原文件备份为 app-original.html）');
+	let html = buildGateHtml(original);
+	if (NO_MODEL_SERVICE) html = stripModelConfigGate(html);
+	fs.writeFileSync(indexPath, html);
+	console.log(
+		'  [gate-page] index.html 已替换为授权引导页（原文件备份为 app-original.html）' +
+			(NO_MODEL_SERVICE ? '，no-model-service 变体：已去掉模型自动配置' : '')
+	);
 }
 
 patchConstants();

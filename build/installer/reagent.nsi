@@ -635,8 +635,9 @@ Function un.DataPageLeave
 	SendMessage $ModeRestoreRadio ${BM_GETCHECK} 0 0 $0
 	${If} $0 == ${BST_CHECKED}
 		StrCpy $UnBackupMode 1
-		; 选了「直接删除」再确认一次（避免手滑）
-		MessageBox MB_YESNO|MB_ICONEXCLAMATION "确定不备份、直接删除全部数据吗？删除后无法恢复。" /SD IDNO IDNO +2
+		; 选了「直接删除」再确认一次（避免手滑）：选「是」= 继续卸载，选「否」= 取消卸载。
+		; 用显式标签跳转（不再用 +N 相对跳转：之前 IDNO +2 判断写反，导致点「是」反而取消卸载）
+		MessageBox MB_YESNO|MB_ICONEXCLAMATION "确定不备份、直接删除全部数据吗？删除后无法恢复。" /SD IDNO IDYES un_DataDeleteConfirmed
 		MessageBox MB_ICONSTOP "已取消卸载。" /SD IDOK
 		Abort
 	${Else}
@@ -646,7 +647,9 @@ Function un.DataPageLeave
 			StrCpy $RestoreZip "$DOCUMENTS\Reagent备份"
 			${NSD_SetText} $RestoreZipInput "$RestoreZip"
 		${EndIf}
+		Return
 	${EndIf}
+un_DataDeleteConfirmed:
 FunctionEnd
 Section "Uninstall"
 	; v0.6.9：先把自带的清理工具解到 $PLUGINSDIR 并跑一遍，避免卸载时旧进程占文件

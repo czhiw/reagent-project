@@ -35,7 +35,6 @@ call :check "%REAGENT_ROOT%\runtime\jre\bin\java.exe"        "内置 Java"
 call :check "%REAGENT_ROOT%\runtime\python\python.exe"       "内置 Python"
 call :check "%REAGENT_ROOT%\runtime\pi\node_modules\@earendil-works\pi-coding-agent\dist\bundle\cli.js" "内置 pi"
 call :check "%REAGENT_ROOT%\app\workers\pdf-redaction\pdf-redaction.jar" "PDF 处理程序"
-call :check "%REAGENT_ROOT%\codebuddy\run.py"     "模型服务"
 call :check "%REAGENT_ROOT%\app\ssl\key.pem"                 "SSL key"
 >>"%RB%" echo.
 
@@ -102,16 +101,7 @@ if exist "%REAGENT_WEB_DATA_DIR%\start.log" (
 )
 >>"%RB%" echo.
 
-call :section "八、模型服务"
-netstat -ano -p TCP | findstr /C:":%CODEBUDDY_PORT% " > "%WORK%\cb.txt" 2>&1
-if errorlevel 1 ( >>"%RB%" echo [信息] 端口 %CODEBUDDY_PORT% 未监听 ) else ( type "%WORK%\cb.txt" >>"%RB%" )
-if exist "%REAGENT_ROOT%\codebuddy\logs\service.err.log" (
-  >>"%RB%" echo 日志末尾：
-  powershell -NoProfile -Command "Get-Content -Path '%REAGENT_ROOT%\codebuddy\logs\service.err.log' -Tail 15 -Encoding UTF8 | ForEach-Object { $_.Replace([string][char]0x2713,'[OK]').Replace([string][char]0x2717,'[X]').Replace([string][char]0x26A0,'[!]') }" >>"%RB%" 2>&1
-)
->>"%RB%" echo.
-
-call :section "九、安全软件"
+call :section "八、安全软件"
 powershell -NoProfile -Command "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue | ForEach-Object { $_.displayName }" > "%WORK%\av.txt" 2>&1
 if errorlevel 1 ( >>"%RB%" echo 无法读取安全软件列表 ) else ( type "%WORK%\av.txt" >>"%RB%" )
 >>"%RB%" echo.
