@@ -24,7 +24,16 @@
 
 ## 下载
 
-最新安装包见 **Releases**。
+最新安装包见 **Releases**（主版本 `Reagent-Setup-<ver>-x64.exe`）。
+按主程序版本归档的目录：`release/v1.0.002/`（完整版 + 纯净版安装包都在这里）。
+
+## 纯净版（独立产品线）
+
+`czhiw/reagent-pure`（本地 `D:\codeeagent-pure`）：
+**主程序 + 全部运行环境，不含内置模型服务 / 算力（codebuddy、py311）与公网隧道（frpc、tunnel、update-agent）**。
+安装包名 `Reagent-Pure-Setup-<ver>-x64.exe`，独立注册表 `HKCU\Software\ReagentPure` 与默认安装目录
+`%LOCALAPPDATA%\Programs\ReagentPure`，可与完整版并存。
+本仓库 `build/build-pure-installer.ps1` + `build/installer/reagent-pure.nsi` + `build/pure-bin/` 是它的构建源（两边保持一致）。
 
 ## 版本约定
 
